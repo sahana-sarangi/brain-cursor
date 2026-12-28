@@ -28,7 +28,7 @@ def load_session(path):
         with h5py.File(path, "r") as f:
             t = f["t"][()].ravel()
             cursor = f["cursor_pos"][()].T      # h5py reads MATLAB arrays transposed
-            for unit in f["spikes"][()][1:]:    # skip unit 0: unsorted leftovers
+            for unit in f["spikes"][()][()]:    # skip unit 0: unsorted leftovers
                 for ref in unit:
                     cell = f[ref]
                     if "MATLAB_empty" not in cell.attrs:
