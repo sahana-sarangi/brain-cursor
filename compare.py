@@ -17,8 +17,6 @@ def run_kalman(counts, states, train, test):
     counts = counts[:, keep]
     s_mean, c_mean = states[train].mean(axis=0), counts[train].mean(axis=0)
     A, W, C, Q = kf.fit_model(states[train] - s_mean, counts[train] - c_mean)
-    # Inputs with identical counts make Q impossible to invert. Adding a little extra
-    # noise to every input (1% of the average) fixes that and barely changes the rest.
     Q = Q + 0.01 * np.mean(np.diag(Q)) * np.eye(len(Q))
     model = A, W, C, Q
     began = time.perf_counter()
