@@ -11,10 +11,24 @@ import decode_cursor as dc
 import kalman as kf
 
 
+def run_kalman(counts, states, train, test):
+    """Fit on the train slices, decode the test slices, return states and ms per slice."""
+    keep = counts[train].std(axis=0) > 0             # a silent neuron would break the math
+    counts = counts[:, keep]
+    s_mean, c_mean = states[train].mean(axis=0), counts[train].mean(axis=0)
+    model = kf.fit_model(states[train] - s_mean, counts[train] - c_mean)
+    began = time.perf_counter()
+    decoded = kf.decode(counts[test] - c_mean, model, np.zeros(4)) + s_mean
+    return decoded, (time.perf_counter() - began) / len(decoded) * 1000
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file", nargs="?")
     ap.add_argument("--demo", action="store_true", help="use made-up data")
+    ap.add_argument("--lag", type=int, default=0, choices=range(dc.HISTORY),
+                    help="slices between a spike and the movement it is matched with")
+    ap.add_argument("--tune", action="store_true", help="try every lag on training data only")
     args = ap.parse_args()
     if args.demo:
         args.file = "demo_session.mat"
@@ -25,22 +39,28 @@ def main():
     counts, vel, pos = dc.bin_session(*dc.load_session(args.file))
     H = dc.HISTORY
     X = dc.add_history(counts)                       # simple decoder: recent slices
-    counts, vel = counts[H - 1:].astype(float), vel[H - 1:]
+    lagged = [counts[H - 1 - g: len(counts) - g].astype(float) for g in range(H)]
+    vel = vel[H - 1:]
     states = np.hstack([pos[H:], vel])               # state at the end of each slice
     cut = int(len(vel) * dc.TRAIN_PART)
     train, test = slice(0, cut), slice(cut + H, None)
+
+    if args.tune:
+        # Choose the lag inside the training data, so the test data stays unseen.
+        inner = int(cut * dc.TRAIN_PART)
+        fit, check = slice(0, inner), slice(inner + H, cut)
+        for g in range(H):
+            guess, _ = run_kalman(lagged[g], states, fit, check)
+            sx, sy = (r2_score(vel[check][:, i], guess[:, 2 + i]) for i in range(2))
+            print(f"lag {g} ({g * dc.BIN * 1000:3.0f} ms): "
+                  f"x {sx:.3f}  y {sy:.3f}  average {(sx + sy) / 2:.3f}")
+        return
 
     scaler = StandardScaler().fit(X[train])
     ridge = Ridge(alpha=100.0).fit(scaler.transform(X[train]), vel[train])
     linear = ridge.predict(scaler.transform(X[test]))
 
-    keep = counts[train].std(axis=0) > 0             # a silent neuron would break the math
-    counts = counts[:, keep]
-    s_mean, c_mean = states[train].mean(axis=0), counts[train].mean(axis=0)
-    model = kf.fit_model(states[train] - s_mean, counts[train] - c_mean)
-    began = time.perf_counter()
-    decoded = kf.decode(counts[test] - c_mean, model, np.zeros(4)) + s_mean
-    per_slice = (time.perf_counter() - began) / len(decoded) * 1000
+    decoded, per_slice = run_kalman(lagged[args.lag], states, train, test)
 
     real = vel[test]
     print(f"{'R^2':<16}{'x velocity':>12}{'y velocity':>12}")
