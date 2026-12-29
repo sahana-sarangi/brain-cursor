@@ -4,3 +4,7 @@ __pycache__/
 .venv/
 refh_results.csv
 cache/
+
+.DS_Store
+realtime/decoder
+realtime/*.txt

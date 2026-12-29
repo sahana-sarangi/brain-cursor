@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain-cursor decoder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Brain decoder's performance as time increases since training</h1>
+    <p>One cursor followed a monkey's hand. The other is predicted from its brain signals alone, by a decoder trained on a single day. Pick a later day to see how well it still works.</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="arena" role="img" aria-label="Real and decoded cursors moving over time"></canvas>
+
+    <div class="panel">
+      <ul class="legend">
+        <li><i class="real"></i>Real cursor</li>
+        <li><i class="decoded"></i>Decoded from spikes</li>
+      </ul>
+
+      <fieldset id="days"><legend>Tested on</legend></fieldset>
+
+      <label class="switch">
+        <input type="checkbox" id="averages">
+        <span class="track"></span>
+        <span>Update averages<small>Resets each electrode's normal firing rate. Never looks at the cursor.</small></span>
+      </label>
+
+      <dl>
+        <div><dt>Accuracy (R²)</dt><dd id="score"></dd></div>
+        <div><dt>Distance apart</dt><dd id="distance"></dd></div>
+      </dl>
+
+      <div class="buttons">
+        <button id="play" type="button">Pause</button>
+        <button id="restart" type="button">Start over</button>
+        <output id="clock"></output>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2>What the decoder sees</h2>
+    <canvas id="raster" role="img" aria-label="Spikes on each electrode over the last six seconds"></canvas>
+    <p class="caption">Each row is one electrode over the last 6 seconds. Darker means more spikes.</p>
+  </section>
+
+  <footer>
+    <p>This replays recorded data, so the monkey never saw the decoded cursor. The decoded cursor returns to the real position every <span id="reset"></span> seconds, because small errors add up. R² is the average for x and y velocity over the second half of the session; 1 is perfect.</p>
+    <p>Data: O'Doherty, Cardoso, Makin and Sabes, <a href="https://zenodo.org/record/3854034">Nonhuman Primate Reaching with Multichannel Sensorimotor Cortex Electrophysiology</a> (CC BY 4.0).</p>
+  </footer>
+</main>
+<script src="demo-data.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
