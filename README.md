@@ -28,7 +28,7 @@ below, put it in this folder, and pass its name instead of `--demo`.
 
 ## Results
 
-Not measured on real data yet.
+![Accuracy lost between days](pairs.png)
 
 ## Credits
 
